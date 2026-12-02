@@ -335,3 +335,48 @@
   .simple-quantity-controls { grid-column: 2; grid-row: 1 / span 2; }
   .simple-remove-item { grid-column: 3; grid-row: 1 / span 2; }
 }
+
+@media (max-width: 600px) {
+  .simple-header { padding-right: 16px; padding-left: 16px; }
+  .simple-mode-switch { min-height: 44px; padding: 10px 12px; font-size: 14px; }
+  .simple-main { padding: 24px 16px 40px; }
+  .simple-page-title { flex-direction: column; align-items: stretch; gap: 14px; }
+  .simple-eyebrow { font-size: 12px; }
+  .simple-page-title h1 { font-size: clamp(30px, 8vw, 36px); }
+  .simple-page-title > div:first-child > p:last-child { font-size: 15px; line-height: 1.5; }
+  .simple-bill-number { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px; }
+  .simple-bill-number span { font-size: 13px; }
+  .simple-bill-number strong { font-size: 15px; }
+  .simple-workspace { gap: 16px; }
+  .simple-card { padding: 19px; border-radius: 15px; }
+  .simple-card-heading { gap: 13px; margin-bottom: 18px; }
+  .simple-card-heading h2 { font-size: 19px; }
+  .simple-card-heading p { font-size: 14px; }
+  .simple-step { width: 38px; height: 38px; flex-basis: 38px; font-size: 16px; }
+  .simple-button { min-height: 50px; padding: 12px 16px; font-size: 15px; }
+  .simple-status { font-size: 14px; line-height: 1.5; }
+  .simple-manual-entry label,
+  .simple-bill-details label { font-size: 14px; }
+  .simple-entry-row input,
+  .simple-bill-details input,
+  .simple-bill-details select { min-height: 48px; padding: 11px 12px; font-size: 16px; }
+  .simple-entry-row input { min-width: 0; }
+  .simple-entry-row .simple-button { flex: 0 0 auto; }
+  .simple-selected-product { gap: 12px; padding: 14px; }
+  .simple-selected-details strong { font-size: 15px; }
+  .simple-selected-details span,
+  .simple-qty-label { font-size: 13px; }
+  .simple-qty-entry { height: 48px; }
+  .simple-cart-empty { min-height: 140px; font-size: 14px; }
+  .simple-cart-item-info strong { font-size: 14px; }
+  .simple-cart-item-info span { font-size: 13px; }
+  .simple-quantity-controls { height: 38px; gap: 12px; padding: 0 7px; }
+  .simple-quantity-controls button { width: 24px; font-size: 21px; }
+  .simple-quantity-controls span,
+  .simple-line-total { font-size: 14px; }
+  .simple-cart-total-row { font-size: 16px; }
+  .simple-cart-total-row strong { font-size: 22px; }
+  .simple-bill-details { grid-template-columns: 1fr; gap: 8px; }
+  .simple-bill-details label:not(:first-child) { margin-top: 6px; }
+  .simple-finish-note { font-size: 13px; line-height: 1.5; }
+}
