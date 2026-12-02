@@ -165,6 +165,12 @@ async function startSimpleQrScanner() {
     status.textContent = 'Camera is ready. Point it at a product QR code.';
     status.classList.remove('error');
     document.getElementById('simple-scan-toggle').textContent = 'Stop camera';
+    const scanFab = document.getElementById('simple-scan-fab');
+    if (scanFab) {
+      scanFab.setAttribute('aria-label', 'Stop camera');
+      scanFab.title = 'Stop camera';
+      scanFab.innerHTML = '<i class="fa-solid fa-stop" aria-hidden="true"></i>';
+    }
   } catch (error) {
     console.error('Unable to start the product QR scanner.', error);
     status.textContent = 'Could not start the camera. Allow camera access and open this page over HTTPS or localhost.';
@@ -190,6 +196,12 @@ async function stopSimpleQrScanner() {
   scanner.clear();
   const toggle = document.getElementById('simple-scan-toggle');
   if (toggle) toggle.textContent = 'Scan with camera';
+  const scanFab = document.getElementById('simple-scan-fab');
+  if (scanFab) {
+    scanFab.setAttribute('aria-label', 'Scan with camera');
+    scanFab.title = 'Scan with camera';
+    scanFab.innerHTML = '<i class="fa-solid fa-camera" aria-hidden="true"></i>';
+  }
 }
 
 function lookupSimpleQrValue() {
