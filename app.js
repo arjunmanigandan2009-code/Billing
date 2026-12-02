@@ -196,6 +196,13 @@ function lookupSimpleQrValue() {
   processSimpleQrValue(document.getElementById('simple-qr-value').value);
 }
 
+function adjustSimpleSelectedQuantity(change) {
+  const input = document.getElementById('simple-qty');
+  const current = input.valueAsNumber;
+  const quantity = Number.isFinite(current) ? current : 1;
+  input.value = String(Math.max(0.01, quantity + change));
+}
+
 function addSimpleSelectedProduct() {
   if (!simpleSelectedProduct) {
     showToast('Scan or enter a product QR value first', 'error');

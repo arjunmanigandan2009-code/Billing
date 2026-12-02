@@ -54,9 +54,9 @@
           </div>
           <label class="simple-qty-label" for="simple-qty">Quantity</label>
           <div class="simple-qty-entry">
-            <button type="button" aria-label="Decrease quantity" onclick="document.getElementById('simple-qty').stepDown()">−</button>
+            <button type="button" aria-label="Decrease quantity" onclick="adjustSimpleSelectedQuantity(-1)">−</button>
             <input id="simple-qty" type="number" min="0.01" step="any" value="1" />
-            <button type="button" aria-label="Increase quantity" onclick="document.getElementById('simple-qty').stepUp()">+</button>
+            <button type="button" aria-label="Increase quantity" onclick="adjustSimpleSelectedQuantity(1)">+</button>
           </div>
           <button type="button" class="simple-button simple-button-primary simple-button-wide" onclick="addSimpleSelectedProduct()">
             <i class="fa-solid fa-plus"></i> Add to bill
