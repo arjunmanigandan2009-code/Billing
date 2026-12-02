@@ -34,6 +34,12 @@
           <div><h2 id="scan-heading">Add products</h2><p id="simple-product-summary">Loading products…</p></div>
         </div>
         <div id="simple-qr-reader" class="simple-qr-reader"></div>
+        <div id="simple-camera-guide" class="simple-camera-guide" hidden>
+          <p>Align the product QR code inside the frame</p>
+          <button type="button" class="simple-camera-close" onclick="stopSimpleQrScanner()">
+            <i class="fa-solid fa-xmark"></i> Close camera
+          </button>
+        </div>
         <button id="simple-scan-toggle" class="simple-button simple-button-primary simple-button-wide" type="button" onclick="startSimpleQrScanner()">
           <i class="fa-solid fa-camera"></i> Scan with camera
         </button>
@@ -55,7 +61,7 @@
           <label class="simple-qty-label" for="simple-qty">Quantity</label>
           <div class="simple-qty-entry">
             <button type="button" aria-label="Decrease quantity" onclick="adjustSimpleSelectedQuantity(-1)">−</button>
-            <input id="simple-qty" type="number" min="0.01" step="any" value="1" />
+            <input id="simple-qty" type="number" min="1" step="1" value="1" inputmode="numeric" onchange="normalizeSimpleSelectedQuantity()" />
             <button type="button" aria-label="Increase quantity" onclick="adjustSimpleSelectedQuantity(1)">+</button>
           </div>
           <button type="button" class="simple-button simple-button-primary simple-button-wide" onclick="addSimpleSelectedProduct()">

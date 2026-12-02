@@ -150,12 +150,23 @@ async function startSimpleQrScanner() {
     return;
   }
 
+  const reader = document.getElementById('simple-qr-reader');
+  const guide = document.getElementById('simple-camera-guide');
+  const qrBoxSize = Math.min(
+    Math.floor(window.innerWidth * 0.72),
+    Math.floor(window.innerHeight * 0.56),
+    320
+  );
+  reader.style.setProperty('--simple-qrbox-size', `${qrBoxSize}px`);
+  reader.classList.add('is-fullscreen');
+  document.body.classList.add('camera-active');
+
   const scanner = new Html5Qrcode('simple-qr-reader');
   simpleQrScanner = scanner;
   try {
     await scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 230, height: 230 } },
+      { fps: 10, qrbox: { width: qrBoxSize, height: qrBoxSize } },
       decodedText => {
         if (processSimpleQrValue(decodedText)) stopSimpleQrScanner();
       },
@@ -164,6 +175,7 @@ async function startSimpleQrScanner() {
     simpleQrScannerActive = true;
     status.textContent = 'Camera is ready. Point it at a product QR code.';
     status.classList.remove('error');
+    guide.hidden = false;
     document.getElementById('simple-scan-toggle').textContent = 'Stop camera';
   } catch (error) {
     console.error('Unable to start the product QR scanner.', error);
@@ -171,6 +183,10 @@ async function startSimpleQrScanner() {
     status.classList.add('error');
     simpleQrScanner = null;
     scanner.clear();
+    reader.classList.remove('is-fullscreen');
+    reader.style.removeProperty('--simple-qrbox-size');
+    document.body.classList.remove('camera-active');
+    guide.hidden = true;
   }
 }
 
@@ -188,6 +204,11 @@ async function stopSimpleQrScanner() {
   }
   simpleQrScannerActive = false;
   scanner.clear();
+  const reader = document.getElementById('simple-qr-reader');
+  reader.classList.remove('is-fullscreen');
+  reader.style.removeProperty('--simple-qrbox-size');
+  document.body.classList.remove('camera-active');
+  document.getElementById('simple-camera-guide').hidden = true;
   const toggle = document.getElementById('simple-scan-toggle');
   if (toggle) toggle.textContent = 'Scan with camera';
 }
@@ -199,8 +220,15 @@ function lookupSimpleQrValue() {
 function adjustSimpleSelectedQuantity(change) {
   const input = document.getElementById('simple-qty');
   const current = input.valueAsNumber;
-  const quantity = Number.isFinite(current) ? current : 1;
-  input.value = String(Math.max(0.01, quantity + change));
+  const quantity = Number.isFinite(current) ? Math.trunc(current) : 1;
+  input.value = String(Math.max(1, quantity + change));
+}
+
+function normalizeSimpleSelectedQuantity() {
+  const input = document.getElementById('simple-qty');
+  const current = input.valueAsNumber;
+  const quantity = Number.isFinite(current) ? Math.trunc(current) : 1;
+  input.value = String(Math.max(1, quantity));
 }
 
 function addSimpleSelectedProduct() {
@@ -208,9 +236,10 @@ function addSimpleSelectedProduct() {
     showToast('Scan or enter a product QR value first', 'error');
     return;
   }
+  normalizeSimpleSelectedQuantity();
   const quantity = Number(document.getElementById('simple-qty').value);
-  if (!Number.isFinite(quantity) || quantity <= 0) {
-    showToast('Enter a quantity greater than 0', 'error');
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    showToast('Enter a whole quantity of 1 or more', 'error');
     return;
   }
   document.getElementById('item-qty').value = String(quantity);
@@ -264,11 +293,8 @@ function renderSimpleCart() {
 function adjustSimpleQuantity(id, change) {
   const item = state.billItems.find(line => line.id === id);
   if (!item) return;
-  const quantity = item.qty + change;
-  if (quantity <= 0) {
-    removeItem(id);
-    return;
-  }
+  const currentQuantity = Math.max(1, Math.round(item.qty));
+  const quantity = Math.max(1, currentQuantity + change);
   updateQty(id, quantity);
 }
 
