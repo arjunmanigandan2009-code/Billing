@@ -150,23 +150,12 @@ async function startSimpleQrScanner() {
     return;
   }
 
-  const reader = document.getElementById('simple-qr-reader');
-  const guide = document.getElementById('simple-camera-guide');
-  const qrBoxSize = Math.min(
-    Math.floor(window.innerWidth * 0.72),
-    Math.floor(window.innerHeight * 0.56),
-    320
-  );
-  reader.style.setProperty('--simple-qrbox-size', `${qrBoxSize}px`);
-  reader.classList.add('is-fullscreen');
-  document.body.classList.add('camera-active');
-
   const scanner = new Html5Qrcode('simple-qr-reader');
   simpleQrScanner = scanner;
   try {
     await scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: qrBoxSize, height: qrBoxSize } },
+      { fps: 10, qrbox: { width: 230, height: 230 } },
       decodedText => {
         if (processSimpleQrValue(decodedText)) stopSimpleQrScanner();
       },
@@ -175,7 +164,6 @@ async function startSimpleQrScanner() {
     simpleQrScannerActive = true;
     status.textContent = 'Camera is ready. Point it at a product QR code.';
     status.classList.remove('error');
-    guide.hidden = false;
     document.getElementById('simple-scan-toggle').textContent = 'Stop camera';
   } catch (error) {
     console.error('Unable to start the product QR scanner.', error);
@@ -183,10 +171,6 @@ async function startSimpleQrScanner() {
     status.classList.add('error');
     simpleQrScanner = null;
     scanner.clear();
-    reader.classList.remove('is-fullscreen');
-    reader.style.removeProperty('--simple-qrbox-size');
-    document.body.classList.remove('camera-active');
-    guide.hidden = true;
   }
 }
 
@@ -204,11 +188,6 @@ async function stopSimpleQrScanner() {
   }
   simpleQrScannerActive = false;
   scanner.clear();
-  const reader = document.getElementById('simple-qr-reader');
-  reader.classList.remove('is-fullscreen');
-  reader.style.removeProperty('--simple-qrbox-size');
-  document.body.classList.remove('camera-active');
-  document.getElementById('simple-camera-guide').hidden = true;
   const toggle = document.getElementById('simple-scan-toggle');
   if (toggle) toggle.textContent = 'Scan with camera';
 }
