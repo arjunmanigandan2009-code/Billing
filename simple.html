@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Simple Billing | BillEase</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="simple.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body data-mode="simple" class="simple-mode">
+  <header class="simple-header">
+    <a class="simple-brand" href="index.html"><i class="fa-solid fa-receipt"></i> BillEase</a>
+    <button class="simple-mode-switch" type="button" onclick="window.location.href='index.html'">
+      <i class="fa-solid fa-repeat"></i><span>Change mode</span>
+    </button>
+  </header>
+
+  <main class="simple-main">
+    <div class="simple-page-title">
+      <div>
+        <p class="simple-eyebrow">QUICK CHECKOUT</p>
+        <h1>Create a bill</h1>
+        <p>Scan each product, set its quantity, and finish the bill.</p>
+      </div>
+      <div class="simple-bill-number"><span>Bill number</span><strong id="simple-bill-number">Ready</strong></div>
+    </div>
+
+    <div class="simple-workspace">
+      <section class="simple-card simple-scan-card" aria-labelledby="scan-heading">
+        <div class="simple-card-heading">
+          <span class="simple-step">1</span>
+          <div><h2 id="scan-heading">Add products</h2><p id="simple-product-summary">Loading products…</p></div>
+        </div>
+        <div id="simple-qr-reader" class="simple-qr-reader"></div>
+        <button id="simple-scan-toggle" class="simple-button simple-button-primary simple-button-wide" type="button" onclick="startSimpleQrScanner()">
+          <i class="fa-solid fa-camera"></i> Scan with camera
+        </button>
+        <p id="simple-scan-status" class="simple-status" role="status" aria-live="polite">Allow camera access to scan a product QR code.</p>
+        <div class="simple-manual-entry">
+          <label for="simple-qr-value">Or enter the QR value</label>
+          <div class="simple-entry-row">
+            <input id="simple-qr-value" type="text" placeholder="Type or paste QR value" autocomplete="off" />
+            <button type="button" class="simple-button simple-button-secondary" onclick="lookupSimpleQrValue()">Find</button>
+          </div>
+        </div>
+
+        <div id="simple-selected-product" class="simple-selected-product" hidden>
+          <div class="simple-selected-icon"><i class="fa-solid fa-box-open"></i></div>
+          <div class="simple-selected-details">
+            <strong id="simple-selected-name"></strong>
+            <span id="simple-selected-price"></span>
+          </div>
+          <label class="simple-qty-label" for="simple-qty">Quantity</label>
+          <div class="simple-qty-entry">
+            <button type="button" aria-label="Decrease quantity" onclick="document.getElementById('simple-qty').stepDown()">−</button>
+            <input id="simple-qty" type="number" min="0.01" step="any" value="1" />
+            <button type="button" aria-label="Increase quantity" onclick="document.getElementById('simple-qty').stepUp()">+</button>
+          </div>
+          <button type="button" class="simple-button simple-button-primary simple-button-wide" onclick="addSimpleSelectedProduct()">
+            <i class="fa-solid fa-plus"></i> Add to bill
+          </button>
+        </div>
+      </section>
+
+      <section class="simple-card simple-bill-card" aria-labelledby="bill-heading">
+        <div class="simple-card-heading">
+          <span class="simple-step">2</span>
+          <div><h2 id="bill-heading">Your bill</h2><p id="simple-cart-count">0 items</p></div>
+        </div>
+        <div id="simple-cart-items" class="simple-cart-items"></div>
+        <div class="simple-cart-total-row"><span>Total</span><strong id="simple-cart-total">₹0.00</strong></div>
+
+        <div class="simple-bill-details">
+          <label for="simple-cust-name">Customer name</label>
+          <input id="simple-cust-name" type="text" placeholder="Walk-in Customer" />
+          <label for="simple-cust-phone">Phone (optional)</label>
+          <input id="simple-cust-phone" type="tel" placeholder="Customer phone number" />
+          <label for="simple-payment-mode">Payment method</label>
+          <select id="simple-payment-mode">
+            <option>Cash</option><option>UPI</option><option>Card</option>
+            <option>Bank Transfer</option><option>Credit</option>
+          </select>
+          <label for="simple-amount-received">Amount received (optional)</label>
+          <input id="simple-amount-received" type="number" min="0" step="0.01" placeholder="0.00" />
+          <button type="button" class="simple-button simple-button-finish simple-button-wide" onclick="saveSimpleBill()">
+            <i class="fa-solid fa-file-invoice"></i> Save &amp; print bill
+          </button>
+          <p class="simple-finish-note">Your bill is saved to BillEase and opens in print preview.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <div class="simple-billing-data" aria-hidden="true">
+    <input id="item-code" /><input id="item-name" /><input id="item-mrp" />
+    <input id="item-special" /><input id="item-qty" /><input id="item-unit" />
+    <input id="item-discount" value="0" /><input id="item-desc" />
+    <input id="bill-no" /><input id="bill-date" /><input id="payment-mode" />
+    <input id="amount-received" />
+    <span id="prev-bill-no"></span><span id="prev-date"></span><span id="prev-payment"></span>
+    <span id="t-mrp"></span><span id="t-saving"></span><span id="t-discount"></span>
+    <span id="t-grand"></span><span id="t-balance"></span>
+    <span id="prev-grand"></span><span id="prev-cust"></span>
+    <span id="prev-company-name"></span><span id="prev-company-addr"></span>
+    <span id="prev-items-wrap"></span><img id="prev-logo" alt="" />
+    <span id="item-count"></span><table><tbody id="bill-body"></tbody></table>
+    <div id="mini-preview"></div>
+  </div>
+  <div id="print-area" class="print-area" hidden></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" referrerpolicy="no-referrer"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" referrerpolicy="no-referrer"></script>
+  <script src="app.js"></script>
+</body>
+</html>

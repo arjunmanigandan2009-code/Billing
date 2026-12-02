@@ -5,13 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Billing System</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="simple.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 </head>
 <body>
 
+<section id="mode-picker" class="mode-picker">
+  <div class="mode-picker-card">
+    <div class="mode-picker-brand"><i class="fa-solid fa-receipt"></i> BillEase</div>
+    <h1>Choose your workspace</h1>
+    <p>Pick the billing experience that works best for you.</p>
+    <div class="mode-picker-options">
+      <button class="mode-choice" onclick="selectAppMode('professional')">
+        <span class="mode-choice-icon"><i class="fa-solid fa-sliders"></i></span>
+        <strong>Professional</strong>
+        <span>Full billing tools, product catalogue, customers, and reports.</span>
+        <span class="mode-choice-action">Open professional mode <i class="fa-solid fa-arrow-right"></i></span>
+      </button>
+      <button class="mode-choice" onclick="selectAppMode('simple')">
+        <span class="mode-choice-icon"><i class="fa-solid fa-qrcode"></i></span>
+        <strong>Simple</strong>
+        <span>Scan product QR codes, set quantities, and create a bill.</span>
+        <span class="mode-choice-action">Open simple mode <i class="fa-solid fa-arrow-right"></i></span>
+      </button>
+    </div>
+  </div>
+</section>
+
 <!-- ==================== MAIN APP ==================== -->
-<div id="app">
+<div id="app" hidden>
 
   <!-- MOBILE TOP BAR -->
   <header class="mobile-topbar">
@@ -54,6 +77,9 @@
         <i class="fa-solid fa-gear"></i> Settings
       </a>
     </nav>
+    <button class="mode-switch-btn" type="button" onclick="showModePicker()">
+      <i class="fa-solid fa-repeat"></i> Choose mode
+    </button>
   </aside>
 
   <!-- MOBILE BOTTOM NAV -->
@@ -91,7 +117,10 @@
     <section id="view-new-bill" class="view active">
       <div class="view-header">
         <h1><i class="fa-solid fa-file-invoice-dollar"></i> New Bill</h1>
-        <button class="btn btn-outline" onclick="clearBill()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        <div class="professional-bill-actions">
+          <button class="btn btn-outline" type="button" onclick="selectAppMode('simple')"><i class="fa-solid fa-qrcode"></i> Simple mode</button>
+          <button class="btn btn-outline" onclick="clearBill()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        </div>
       </div>
 
       <div class="bill-layout">
@@ -365,7 +394,8 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Code</th>
+                <th>Product Code</th>
+                <th>QR Value</th>
                 <th>Name</th>
                 <th>MRP (₹)</th>
                 <th>Sp. Price (₹)</th>
@@ -374,7 +404,7 @@
               </tr>
             </thead>
             <tbody id="products-body">
-              <tr><td colspan="7" class="empty-msg"><i class="fa-solid fa-inbox"></i> No products added</td></tr>
+              <tr><td colspan="8" class="empty-msg"><i class="fa-solid fa-inbox"></i> No products added</td></tr>
             </tbody>
           </table>
         </div>
@@ -571,6 +601,11 @@
       <div class="form-group">
         <label>Product Code *</label>
         <input type="text" id="p-code" placeholder="e.g. 1" inputmode="numeric" />
+      </div>
+      <div class="form-group">
+        <label>QR Value *</label>
+        <input type="text" id="p-qr-value" placeholder="Value stored in this product's QR code" />
+        <small>Simple mode uses this value to identify the product when scanned.</small>
       </div>
       <div class="form-group">
         <label>Product Name *</label>

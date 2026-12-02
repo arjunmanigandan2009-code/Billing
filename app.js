@@ -34,11 +34,19 @@ let state = {
   nextBillNo: 1001,
 };
 
+let simpleSelectedProduct = null;
+let simpleQrScanner = null;
+let simpleQrScannerActive = false;
+
 // =============================================
 // INIT
 // =============================================
 document.addEventListener('DOMContentLoaded', () => {
   loadFromStorage();
+  if (document.body.dataset.mode === 'simple') {
+    initSimpleApp();
+    return;
+  }
   initNav();
   initEnterActions();
   initProductCodeAutocomplete();
@@ -53,6 +61,256 @@ document.addEventListener('DOMContentLoaded', () => {
   renderCustomersTable();
   updatePreview();
 });
+
+function selectAppMode(mode) {
+  if (mode === 'simple') {
+    window.location.href = 'simple.html';
+    return;
+  }
+  document.getElementById('mode-picker').hidden = true;
+  document.getElementById('app').hidden = false;
+}
+
+function showModePicker() {
+  closeSidebar();
+  document.getElementById('app').hidden = true;
+  document.getElementById('mode-picker').hidden = false;
+}
+
+function initSimpleApp() {
+  initTheme();
+  initBillDate();
+  generateBillNo();
+  document.getElementById('payment-mode').value = state.settings.defaultPayment || 'Cash';
+  document.getElementById('simple-payment-mode').value = state.settings.defaultPayment || 'Cash';
+  document.getElementById('simple-cust-name').value = 'Walk-in Customer';
+  document.getElementById('simple-amount-received').addEventListener('input', event => {
+    document.getElementById('amount-received').value = event.target.value;
+    calcBalance();
+  });
+  renderSimpleCart();
+  renderSimpleProductSummary();
+  document.getElementById('simple-payment-mode').addEventListener('change', event => {
+    document.getElementById('payment-mode').value = event.target.value;
+    document.getElementById('prev-payment').textContent = event.target.value;
+  });
+  document.getElementById('simple-cust-name').addEventListener('input', event => {
+    const customer = state.customers.find(item =>
+      item.name.toLowerCase() === event.target.value.trim().toLowerCase()
+    );
+    document.getElementById('simple-cust-phone').value = customer?.phone || '';
+  });
+  document.getElementById('simple-qr-value').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      lookupSimpleQrValue();
+    }
+  });
+  window.addEventListener('pagehide', stopSimpleQrScanner);
+}
+
+function findProductByQrValue(value) {
+  const qrValue = String(value ?? '').trim();
+  if (!qrValue) return undefined;
+  return state.products.find(product =>
+    String(product.qrValue || product.code || '').trim() === qrValue
+  );
+}
+
+function processSimpleQrValue(value) {
+  const product = findProductByQrValue(value);
+  const status = document.getElementById('simple-scan-status');
+  if (!product) {
+    status.textContent = `No product matches QR value "${String(value).trim()}". Check the QR value in Professional mode.`;
+    status.classList.add('error');
+    return false;
+  }
+  simpleSelectedProduct = product;
+  fillItemFromProduct(product);
+  document.getElementById('simple-qty').value = '1';
+  document.getElementById('simple-selected-name').textContent = product.name;
+  document.getElementById('simple-selected-price').textContent =
+    `${state.settings.currencySymbol || '₹'}${(product.special || product.mrp).toFixed(2)} / ${product.unit || 'Pcs'}`;
+  document.getElementById('simple-selected-product').hidden = false;
+  status.textContent = `Product found: ${product.name}`;
+  status.classList.remove('error');
+  renderSimpleProductSummary();
+  return true;
+}
+
+async function startSimpleQrScanner() {
+  const status = document.getElementById('simple-scan-status');
+  if (typeof Html5Qrcode === 'undefined') {
+    status.textContent = 'QR scanner could not load. Check your internet connection, or enter the QR value manually.';
+    status.classList.add('error');
+    return;
+  }
+  if (simpleQrScannerActive) {
+    await stopSimpleQrScanner();
+    return;
+  }
+
+  const scanner = new Html5Qrcode('simple-qr-reader');
+  simpleQrScanner = scanner;
+  try {
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 230, height: 230 } },
+      decodedText => {
+        if (processSimpleQrValue(decodedText)) stopSimpleQrScanner();
+      },
+      () => {}
+    );
+    simpleQrScannerActive = true;
+    status.textContent = 'Camera is ready. Point it at a product QR code.';
+    status.classList.remove('error');
+    document.getElementById('simple-scan-toggle').textContent = 'Stop camera';
+  } catch (error) {
+    console.error('Unable to start the product QR scanner.', error);
+    status.textContent = 'Could not start the camera. Allow camera access and open this page over HTTPS or localhost.';
+    status.classList.add('error');
+    simpleQrScanner = null;
+    scanner.clear();
+  }
+}
+
+async function stopSimpleQrScanner() {
+  if (!simpleQrScanner) return;
+  const scanner = simpleQrScanner;
+  simpleQrScanner = null;
+  if (simpleQrScannerActive) {
+    try {
+      await scanner.stop();
+    } catch (error) {
+      console.error('Unable to stop the product QR scanner cleanly.', error);
+      document.getElementById('simple-scan-status').textContent = 'Camera could not be stopped cleanly. Close the page to release it.';
+    }
+  }
+  simpleQrScannerActive = false;
+  scanner.clear();
+  const toggle = document.getElementById('simple-scan-toggle');
+  if (toggle) toggle.textContent = 'Scan with camera';
+}
+
+function lookupSimpleQrValue() {
+  processSimpleQrValue(document.getElementById('simple-qr-value').value);
+}
+
+function addSimpleSelectedProduct() {
+  if (!simpleSelectedProduct) {
+    showToast('Scan or enter a product QR value first', 'error');
+    return;
+  }
+  const quantity = Number(document.getElementById('simple-qty').value);
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    showToast('Enter a quantity greater than 0', 'error');
+    return;
+  }
+  document.getElementById('item-qty').value = String(quantity);
+  document.getElementById('item-discount').value = '0';
+  document.getElementById('item-desc').value = '';
+  const previousCount = state.billItems.length;
+  addItem();
+  if (state.billItems.length > previousCount) {
+    simpleSelectedProduct = null;
+    document.getElementById('simple-qr-value').value = '';
+    document.getElementById('simple-selected-product').hidden = true;
+    document.getElementById('simple-scan-status').textContent = 'Ready to scan the next product.';
+    renderSimpleProductSummary();
+  }
+}
+
+function renderSimpleProductSummary() {
+  const container = document.getElementById('simple-product-summary');
+  if (!container) return;
+  container.textContent = `${state.products.length} ${state.products.length === 1 ? 'product' : 'products'} in catalogue`;
+}
+
+function renderSimpleCart() {
+  const list = document.getElementById('simple-cart-items');
+  if (!list) return;
+  const currency = state.settings.currencySymbol || '₹';
+  const count = state.billItems.reduce((sum, item) => sum + item.qty, 0);
+  document.getElementById('simple-cart-count').textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+  document.getElementById('simple-cart-total').textContent =
+    `${currency}${state.billItems.reduce((sum, item) => sum + item.total, 0).toFixed(2)}`;
+  if (!state.billItems.length) {
+    list.innerHTML = '<div class="simple-cart-empty"><i class="fa-solid fa-basket-shopping"></i><span>Your bill is empty. Scan a product QR code to begin.</span></div>';
+    return;
+  }
+  list.innerHTML = state.billItems.map(item => `
+    <article class="simple-cart-item">
+      <div class="simple-cart-item-info">
+        <strong>${esc(item.name)}</strong>
+        <span>${esc(currency)}${item.special.toFixed(2)} / ${esc(item.unit)}</span>
+      </div>
+      <div class="simple-quantity-controls">
+        <button type="button" aria-label="Decrease ${esc(item.name)} quantity" onclick="adjustSimpleQuantity(${item.id}, -1)">−</button>
+        <span>${item.qty}</span>
+        <button type="button" aria-label="Increase ${esc(item.name)} quantity" onclick="adjustSimpleQuantity(${item.id}, 1)">+</button>
+      </div>
+      <strong class="simple-line-total">${esc(currency)}${item.total.toFixed(2)}</strong>
+      <button class="simple-remove-item" type="button" aria-label="Remove ${esc(item.name)}" onclick="removeItem(${item.id})"><i class="fa-solid fa-trash-can"></i></button>
+    </article>`).join('');
+}
+
+function adjustSimpleQuantity(id, change) {
+  const item = state.billItems.find(line => line.id === id);
+  if (!item) return;
+  const quantity = item.qty + change;
+  if (quantity <= 0) {
+    removeItem(id);
+    return;
+  }
+  updateQty(id, quantity);
+}
+
+function saveSimpleBill() {
+  if (!state.billItems.length) {
+    showToast('Scan and add at least one product before creating a bill', 'error');
+    return;
+  }
+  const customerName = document.getElementById('simple-cust-name').value.trim() || 'Walk-in Customer';
+  const totals = calcTotals();
+  const bill = {
+    id: Date.now(),
+    billNo: val('bill-no'),
+    date: val('bill-date'),
+    custName: customerName,
+    custPhone: document.getElementById('simple-cust-phone').value.trim(),
+    custEmail: '',
+    custAddress: '',
+    paymentMode: val('payment-mode'),
+    items: JSON.parse(JSON.stringify(state.billItems)),
+    notes: '',
+    amountReceived: Number(document.getElementById('simple-amount-received').value) || 0,
+    ...totals,
+  };
+  state.bills.unshift(bill);
+  state.nextBillNo++;
+  if (!state.customers.some(customer => customer.name.toLowerCase() === customerName.toLowerCase())) {
+    state.customers.push({
+      id: Date.now() + 1,
+      name: customerName,
+      phone: bill.custPhone,
+      email: '',
+      address: '',
+    });
+  }
+  saveToStorage();
+  state.billItems = [];
+  renderBillTable();
+  calcTotals();
+  renderSimpleCart();
+  document.getElementById('simple-cust-name').value = 'Walk-in Customer';
+  document.getElementById('simple-cust-phone').value = '';
+  document.getElementById('simple-amount-received').value = '';
+  document.getElementById('print-area').innerHTML = buildBillHTML(bill);
+  renderInvoiceUpiQr(bill);
+  generateBillNo();
+  showToast(`Bill ${bill.billNo} saved. Opening print preview.`, 'success');
+  printBillDocument();
+}
 
 // =============================================
 // THEME TOGGLE
@@ -148,6 +406,7 @@ function toggleSidebar() {
 function closeSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
+  if (!sidebar || !overlay) return;
   sidebar.classList.remove('open');
   overlay.classList.remove('active');
   document.body.style.overflow = '';
@@ -222,6 +481,8 @@ function generateBillNo() {
   document.getElementById('bill-no').value = bn;
   document.getElementById('prev-bill-no').textContent = bn;
   document.getElementById('prev-payment').textContent = document.getElementById('payment-mode').value;
+  const simpleBillNumber = document.getElementById('simple-bill-number');
+  if (simpleBillNumber) simpleBillNumber.textContent = bn;
 }
 
 // =============================================
@@ -428,6 +689,10 @@ function calcBalance() {
 // QUICK PREVIEW
 // =============================================
 function updatePreview() {
+  if (document.body.dataset.mode === 'simple') {
+    renderSimpleCart();
+    return;
+  }
   const s = state.settings;
   const logoEl = document.getElementById('prev-logo');
   if (s.companyLogo) {
@@ -457,11 +722,16 @@ function updatePreview() {
   ).join('');
 }
 
-document.getElementById('cust-name').addEventListener('input', updatePreview);
-document.getElementById('payment-mode').addEventListener('change', () => {
-  document.getElementById('prev-payment').textContent = val('payment-mode');
-  updatePreview();
-});
+const customerNameInput = document.getElementById('cust-name');
+if (customerNameInput) customerNameInput.addEventListener('input', updatePreview);
+
+const paymentModeInput = document.getElementById('payment-mode');
+if (paymentModeInput) {
+  paymentModeInput.addEventListener('change', () => {
+    document.getElementById('prev-payment').textContent = val('payment-mode');
+    updatePreview();
+  });
+}
 
 function isValidUpiId(upiId) {
   return /^[^@\s]+@[^@\s]+$/.test(upiId);
@@ -868,6 +1138,7 @@ function openProductModal(id) {
     const p = state.products.find(p => p.id === id);
     if (p) {
       document.getElementById('p-code').value = normalizeProductCode(p.code || getNextProductCode());
+      document.getElementById('p-qr-value').value = p.qrValue || normalizeProductCode(p.code);
       document.getElementById('p-name').value = p.name;
       document.getElementById('p-mrp').value = p.mrp;
       document.getElementById('p-special').value = p.special || '';
@@ -875,7 +1146,9 @@ function openProductModal(id) {
     }
   } else {
     ['p-name','p-mrp','p-special'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('p-code').value = getNextProductCode();
+    const nextCode = getNextProductCode();
+    document.getElementById('p-code').value = nextCode;
+    document.getElementById('p-qr-value').value = nextCode;
     document.getElementById('p-unit').value = 'Pcs';
   }
   openModal('product-modal');
@@ -888,6 +1161,11 @@ function saveProduct() {
     return;
   }
   const code = normalizeProductCode(enteredCode);
+  const qrValue = document.getElementById('p-qr-value').value.trim();
+  if (!qrValue) {
+    showToast('QR value required', 'error');
+    return;
+  }
   const name = document.getElementById('p-name').value.trim();
   if (!name) { showToast('Product name required', 'error'); return; }
   const mrp = parseFloat(document.getElementById('p-mrp').value) || 0;
@@ -900,11 +1178,19 @@ function saveProduct() {
     showToast('Product code already exists', 'error');
     return;
   }
+  const duplicateQrValue = state.products.some(
+    p => String(p.qrValue || p.code || '').trim() === qrValue && p.id !== Number(editId)
+  );
+  if (duplicateQrValue) {
+    showToast('QR value already belongs to another product', 'error');
+    return;
+  }
 
   if (editId) {
     const p = state.products.find(p => p.id === Number(editId));
     if (p) {
       p.code = code;
+      p.qrValue = qrValue;
       p.name = name;
       p.mrp = mrp;
       p.special = special;
@@ -914,6 +1200,7 @@ function saveProduct() {
     state.products.push({
       id: Date.now(),
       code,
+      qrValue,
       name,
       mrp,
       special,
@@ -932,13 +1219,14 @@ function renderProductsTable() {
   const tbody = document.getElementById('products-body');
   const cur = state.settings.currencySymbol || '₹';
   if (!state.products.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg"><i class="fa-solid fa-inbox"></i> No products added</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-msg"><i class="fa-solid fa-inbox"></i> No products added</td></tr>`;
     return;
   }
   tbody.innerHTML = state.products.map((p, i) => `
     <tr>
       <td>${i + 1}</td>
       <td><strong>${esc(normalizeProductCode(p.code))}</strong></td>
+      <td>${esc(p.qrValue || p.code || '')}</td>
       <td><strong>${esc(p.name)}</strong></td>
       <td>${cur}${p.mrp.toFixed(2)}</td>
       <td>${p.special && p.special !== p.mrp ? `<span style="color:var(--success)">${cur}${p.special.toFixed(2)}</span>` : '-'}</td>
@@ -963,12 +1251,13 @@ function getNextProductCode() {
 
 function exportProductsCsv() {
   const columns = [
-    'Product Code', 'Name', 'MRP', 'Special Price', 'Unit',
+    'Product Code', 'QR Value', 'Name', 'MRP', 'Special Price', 'Unit',
     'Expense Date', 'Expense Category', 'Expense Description', 'Expense Amount', 'Expense Payment Mode',
     'Record Type',
   ];
   const productRows = state.products.map(product => [
     normalizeProductCode(product.code || ''),
+    product.qrValue || product.code || '',
     product.name || '',
     product.mrp ?? '',
     product.special ?? '',
@@ -977,7 +1266,7 @@ function exportProductsCsv() {
     'Item',
   ]);
   const expenseRows = state.expenses.map(expense => [
-    '', '', '', '', '',
+    '', '', '', '', '', '',
     expense.date || '',
     expense.category || '',
     expense.description || '',
@@ -1149,6 +1438,7 @@ function importProductsCsv(event) {
         .map(name => headerIndexes.get(name))
         .find(index => index !== undefined);
       const codeIndex = findColumn('productcode', 'code');
+      const qrValueIndex = findColumn('qrvalue', 'productqrvalue');
       const nameIndex = findColumn('name', 'productname');
       const mrpIndex = findColumn('mrp');
       const specialIndex = findColumn('specialprice', 'special', 'sellingprice');
@@ -1172,6 +1462,10 @@ function importProductsCsv(event) {
           throw new Error(`Row ${rowNumber}: product code must be numeric`);
         }
         const code = normalizeProductCode(rawCode);
+        const existingProduct = productsByCode.get(code);
+        const qrValue = qrValueIndex === undefined
+          ? (existingProduct?.qrValue || code)
+          : (values[qrValueIndex] || '').trim() || code;
         const name = (values[nameIndex] || '').trim();
         if (!name) throw new Error(`Row ${rowNumber}: product name is required`);
 
@@ -1180,7 +1474,7 @@ function importProductsCsv(event) {
         if (!mrpText || !Number.isFinite(mrp) || mrp < 0) {
           throw new Error(`Row ${rowNumber}: MRP must be a valid non-negative number`);
         }
-        const product = { code, name, mrp };
+        const product = { code, qrValue, name, mrp };
         if (specialIndex !== undefined) {
           const specialText = (values[specialIndex] || '').trim();
           const special = specialText ? Number(specialText) : mrp;
@@ -1198,6 +1492,17 @@ function importProductsCsv(event) {
       });
 
       if (!imported.size) throw new Error('CSV contains no product rows');
+
+      const importedCodes = new Set(imported.keys());
+      const qrValues = new Set();
+      const unchangedProducts = state.products.filter(product =>
+        !importedCodes.has(normalizeProductCode(product.code))
+      );
+      [...unchangedProducts, ...imported.values()].forEach(product => {
+        const qrValue = String(product.qrValue || product.code || '').trim();
+        if (qrValues.has(qrValue)) throw new Error(`Duplicate QR value: ${qrValue}`);
+        qrValues.add(qrValue);
+      });
 
       let added = 0;
       let updated = 0;
@@ -1700,6 +2005,10 @@ function assignMissingProductCodes() {
   state.products.forEach(product => {
     if (!product.code) {
       product.code = getNextProductCode();
+      updated = true;
+    }
+    if (!product.qrValue) {
+      product.qrValue = normalizeProductCode(product.code);
       updated = true;
     }
   });
